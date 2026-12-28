@@ -14,8 +14,8 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/RHEcosystemAppEng/osac-ai-grid-cluster-gitops.git
-    targetRevision: deploy/ai-dev07
+    repoURL: https://github.com/ori346/osac-ai-grid-cluster-gitops.git
+    targetRevision: deploy/ai-dev07-test
     path: apps/osac-federation/manifests
   destination:
     server: https://kubernetes.default.svc

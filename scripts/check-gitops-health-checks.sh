@@ -95,9 +95,10 @@ sort -u "$configured_raw" > "$configured"
 # discovery and enrollment can remain Pending independently of GitOps. The other
 # entries are declarative resources whose current CRDs expose no operand status:
 # OdhDashboardConfig's CRD defines no status subresource at all, so there is
-# nothing to gate or inspect. OpenShift's OAuth defines a status subresource
-# but never populates it, and OAuthClient is a core API without a status;
-# both are pure configuration.
+# nothing to gate or inspect. The hub OAuth CRD's status subresource schema is
+# an empty object (openshift/api's OAuthStatus defines no fields), and
+# OAuthClient is a statusless oauth-apiserver type, so neither exposes anything
+# to gate or inspect.
 cat > "$allowlisted" <<'EOF'
 admissionregistration.k8s.io	ValidatingAdmissionPolicy
 admissionregistration.k8s.io	ValidatingAdmissionPolicyBinding

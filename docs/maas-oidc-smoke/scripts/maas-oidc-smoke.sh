@@ -13,6 +13,9 @@ Environment overrides:
                          Gateway. Defaults to the current context.
   REDIRECT_URI           Redirect URI registered for the OIDC client. Defaults to
                          KEYCLOAK_REDIRECT_URI from the Keycloak secret.
+                         The live OSAC realm renders a two-step login (username
+                         form, then password form); the script posts each form
+                         in turn until the callback redirect appears.
   BROKER_HINT            Identity provider alias. Defaults to the selected
                          user's example provider.
   PASSWORD_SECRET_KEY    Secret key that holds the user's password. Defaults to
@@ -31,7 +34,12 @@ Environment overrides:
   GATEWAY_CONNECT_ADDRESS
                          Address curl connects to. Defaults to the Gateway
                          status address, then GATEWAY_HOST. May include a port.
-  GATEWAY_PROTOCOL      Gateway protocol. Defaults to http.
+  GATEWAY_PROTOCOL      Gateway protocol. Defaults to http. Set to https for
+                         the live lab: only the HTTPS listener runs the
+                         Authorino ext-auth chain that maps identity to
+                         organizations, so http yields empty subscription
+                         lists, and the gateway certificate is signed by the
+                         lab CA (the script passes -k).
   KEYCLOAK_NAMESPACE    Namespace containing the Keycloak secret. Defaults to maas-db.
   KEYCLOAK_SECRET_NAME  Secret containing Keycloak runtime values. Defaults to keycloak-secrets.
   KEYCLOAK_URL          Keycloak base URL. Defaults to the issuer MaaS uses
@@ -324,7 +332,7 @@ fi
 base_url="${gateway_protocol}://${gateway_host}"
 
 gateway_curl() {
-  curl --connect-to "${gateway_host}:${gateway_port}:${gateway_connect_address}" "$@"
+  curl -k --connect-to "${gateway_host}:${gateway_port}:${gateway_connect_address}" "$@"
 }
 
 cookie_jar="$tmpdir/cookies.txt"
@@ -362,18 +370,27 @@ done
 action=$(form_action "$body")
 [[ -n "$action" ]] || fail "could not extract the Keycloak login form action"
 
-login_status=$(
-  curl -sS -k --max-time 20 -X POST \
-    -b "$cookie_jar" -c "$cookie_jar" \
-    --data-urlencode "username=$user" \
-    --data-urlencode "password=$password" \
-    --data-urlencode 'credentialId=' \
-    --data-urlencode 'login=Sign In' \
-    -D "$headers" -o /dev/null -w '%{http_code}' "$action"
-)
+# Two-step login forms (username page, then password page) post each form in
+# turn until the redirect appears; single-form realms redirect on attempt 1.
+login_url="$action"
+login_body="$tmpdir/login-body.html"
+for attempt in 1 2 3; do
+  login_status=$(
+    curl -sS -k --max-time 20 -X POST \
+      -b "$cookie_jar" -c "$cookie_jar" \
+      --data-urlencode "username=$user" \
+      --data-urlencode "password=$password" \
+      --data-urlencode 'credentialId=' \
+      --data-urlencode 'login=Sign In' \
+      -D "$headers" -o "$login_body" -w '%{http_code}' "$login_url"
+  )
+  location=$(redirect_location "$headers")
+  [[ -n "$location" ]] && break
+  next_action=$(form_action "$login_body")
+  [[ -n "$next_action" && "$next_action" != "$login_url" ]] || break
+  login_url="$next_action"
+done
 [[ "$login_status" == 2* || "$login_status" == 3* ]] || fail "Keycloak login returned HTTP $login_status"
-
-location=$(redirect_location "$headers")
 [[ -n "$location" ]] || fail "login did not return a redirect"
 
 while [[ "$location" != "$redirect_uri"* ]]; do

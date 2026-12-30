@@ -1,13 +1,13 @@
 # The primary database's service on read sites. The clusterset name the
 # replica and maas-api would use needs the hub's submariner, which is torn
 # down; Argo CD also ignores Endpoints/EndpointSlice objects (excluded in the
-# instance config), so a selector-less service cannot carry manual endpoints.
-# An ExternalName service reaches the hub's external-IP service
-# (primary/41-rw-external.yaml) instead — the same path the spoke's maas-api
-# hostAliases used — while keeping the maas-db-rw.maas-db.svc.cluster.local
-# name that the primary's server certificate already carries as a SAN, so
-# sslmode=verify-full holds. ExternalName services do no port translation:
-# the hub side must serve 5432, which it does.
+# instance config), so a selector-less service cannot carry manual endpoints,
+# and CoreDNS does not resolve an ExternalName whose target is an IP literal.
+# Point the ExternalName at the hub node's DNS name instead — upstream DNS
+# resolves it to the hub VM, where the primary's external-IP service
+# (primary/41-rw-external.yaml) serves 5432. The service keeps the
+# maas-db-rw.maas-db.svc.cluster.local name that the primary's server
+# certificate already carries as a SAN, so sslmode=verify-full holds.
 apiVersion: v1
 kind: Service
 metadata:
@@ -15,10 +15,10 @@ metadata:
   namespace: maas-db
   annotations:
     argocd.argoproj.io/sync-wave: "2"
-    ai-grid.lab/purpose: primary-db-via-hub-externalip-while-submariner-down
+    ai-grid.lab/purpose: primary-db-via-hub-dns-name-while-submariner-down
 spec:
   type: ExternalName
-  externalName: 192.168.122.101
+  externalName: api.sno-01.workerbm1.example.com
   ports:
     - name: postgres
       port: 5432

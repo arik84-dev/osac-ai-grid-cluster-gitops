@@ -1,10 +1,13 @@
 # The primary database's service on read sites. The clusterset name the
 # replica and maas-api would use needs the hub's submariner, which is torn
-# down; this selector-less service points at the hub's NodePort instead and
-# keeps the maas-db-rw.maas-db.svc.cluster.local name that the primary's
-# server certificate already carries as a SAN, so sslmode=verify-full holds.
-# Endpoints target the hub node running the primary's NodePort service
-# (primary/40-rw-nodeport.yaml).
+# down; Argo CD also ignores Endpoints/EndpointSlice objects (excluded in the
+# instance config), so a selector-less service cannot carry manual endpoints.
+# An ExternalName service reaches the hub's external-IP service
+# (primary/41-rw-external.yaml) instead — the same path the spoke's maas-api
+# hostAliases used — while keeping the maas-db-rw.maas-db.svc.cluster.local
+# name that the primary's server certificate already carries as a SAN, so
+# sslmode=verify-full holds. ExternalName services do no port translation:
+# the hub side must serve 5432, which it does.
 apiVersion: v1
 kind: Service
 metadata:
@@ -12,30 +15,11 @@ metadata:
   namespace: maas-db
   annotations:
     argocd.argoproj.io/sync-wave: "2"
-    ai-grid.lab/purpose: primary-db-via-hub-nodeport-while-submariner-down
+    ai-grid.lab/purpose: primary-db-via-hub-externalip-while-submariner-down
 spec:
+  type: ExternalName
+  externalName: 192.168.122.101
   ports:
     - name: postgres
       port: 5432
-      targetPort: 30432
----
-# EndpointSlice rather than Endpoints: Argo CD does not manage Endpoints
-# objects. The label links the slice to the selector-less service above.
-apiVersion: discovery.k8s.io/v1
-kind: EndpointSlice
-metadata:
-  name: maas-db-rw
-  namespace: maas-db
-  labels:
-    kubernetes.io/service-name: maas-db-rw
-  annotations:
-    argocd.argoproj.io/sync-wave: "2"
-    ai-grid.lab/purpose: primary-db-via-hub-nodeport-while-submariner-down
-addressType: IPv4
-ports:
-  - name: postgres
-    port: 30432
-    protocol: TCP
-endpoints:
-  - addresses:
-      - 192.168.122.101
+      protocol: TCP

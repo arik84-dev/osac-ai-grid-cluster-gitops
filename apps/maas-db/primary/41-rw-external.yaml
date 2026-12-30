@@ -1,0 +1,24 @@
+# The primary's rw service on the hub node's external IP, so read sites can
+# reach it without submariner: each read site's maas-db-rw ExternalName
+# service (read-clusters/11-primary-endpoint.yaml) points at this address.
+# Adopted from the live lab object; the IP is the hub node's VM address.
+apiVersion: v1
+kind: Service
+metadata:
+  name: maas-db-rw-external
+  namespace: maas-db
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    ai-grid.lab/purpose: primary-db-externalip-for-read-sites
+spec:
+  type: ClusterIP
+  externalIPs:
+    - 192.168.122.101
+  selector:
+    cnpg.io/cluster: maas-db
+    cnpg.io/instanceRole: primary
+  ports:
+    - name: postgres
+      port: 5432
+      protocol: TCP
+      targetPort: 5432

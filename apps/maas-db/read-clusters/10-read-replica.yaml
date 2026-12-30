@@ -7,6 +7,9 @@ metadata:
     argocd.argoproj.io/sync-wave: "3"
 spec:
   instances: 1
+  # Must match the primary's major version (primary/10-primary.yaml):
+  # a pg_basebackup replica cannot start on another major's data files.
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie
   bootstrap:
     pg_basebackup:
       database: maas

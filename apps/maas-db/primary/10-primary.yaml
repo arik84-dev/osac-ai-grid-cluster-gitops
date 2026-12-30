@@ -10,6 +10,10 @@ metadata:
     argocd.argoproj.io/sync-options: Delete=false
 spec:
   instances: 3
+  # Pinned to match the read sites' replicas (read-clusters/10-read-replica.yaml):
+  # pg_basebackup requires identical major versions, and leaving imageName
+  # unset lets each cluster follow its operator's default, which drifts.
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie
   certificates:
     serverAltDNSNames:
       - maas-db-rw.maas-db.svc.clusterset.local

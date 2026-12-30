@@ -18,6 +18,18 @@ or untracked `kubectl apply` changes. Configuration must be repeatable across an
 placement and discovery flows and no hard-coded cluster names, contexts, endpoints, node names, or environment-specific
 values. Use documented, parameterized scripts for unavoidable runtime inputs.
 
+Lab-scoped, environment-specific values (the `lab/workerbm1-dedicated-hub` Argo
+`targetRevision`, `*.workerbm1.example.com` route hosts, the live tenant org
+UUIDs in `apps/acm-models/maas/policies/`) carry an `ai-grid.lab/` annotation
+(`purpose` or `org-retarget`) naming what the value is for. Every manifest that
+would otherwise violate the no-environment-specific-values rule in this
+repository must carry that annotation so lab deviations are greppable and
+reviewable as a set; production-facing manifests never use it.
+
+Argo source retargets — for this repository or the shared catalog — go
+through `scripts/set-tenant-repo.sh`, never by hand; its `--check` mode pins
+both anchors and rejects any source naming another copy of either.
+
 When a change begins managing a new custom resource kind, inspect its CRD status schema and, where available, read-only
 examples on the authorized hub or a discovered spoke. Policy-embedded `objectDefinition` resources and resources rendered
 by remote charts count as managed. Add a Lua health check to `apps/gitops-config/manifests/argocd.yaml` for every
@@ -31,14 +43,22 @@ compliance, or generation state.
 ```sh
 helm lint cluster-config/chart -f cluster-config/values.yaml -f cluster-config/cluster-admins.yaml
 helm template cluster-config/chart -f cluster-config/values.yaml -f cluster-config/cluster-admins.yaml
-bash -n bootstrap.sh docs/acm/cluster-onboarding/import-managed-cluster.sh scripts/set-tenant-repo.sh
+bash -n bootstrap.sh docs/acm/cluster-onboarding/import-managed-cluster.sh scripts/set-tenant-repo.sh scripts/check-maas-modelrefs.sh
 scripts/check-gitops-health-checks.sh
 scripts/set-tenant-repo.sh --check
+scripts/check-maas-modelrefs.sh
 ```
 
 Use `helm template` to inspect rendered resources. These checks do not touch a cluster. Do not run `./bootstrap.sh`,
 cluster import, credential-seeding, or other cluster-mutating scripts while contributing. Leave the live MaaS OIDC smoke
 test to an authorized operator.
+
+`scripts/check-maas-modelrefs.sh` gates tenant `modelRefs` against the shared catalog: every `modelRefs` entry in
+`apps/acm-models/maas/policies/` must name a `MaaSModelRef` this repository deploys or one in the catalog branch the
+tree pins (the URL and revision are read back from the Argo sources, so a `set-tenant-repo.sh catalog` retarget is
+honored). Wire it into CI as a pre-merge gate on every PR: a subscription naming a model the console deleted fails at
+review time, before Argo syncs it and the tenant goes Degraded. Unlike the other checks it needs network access to
+fetch the catalog; pass `--catalog <checkout>` to validate against a local checkout of the branch instead.
 
 ## Coding Style & Naming Conventions
 

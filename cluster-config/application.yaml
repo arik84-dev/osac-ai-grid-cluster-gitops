@@ -7,7 +7,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/RHEcosystemAppEng/osac-ai-grid-cluster-gitops.git
-    targetRevision: main
+    targetRevision: deploy/ai-dev07
     path: cluster-config/hub
   destination:
     server: https://kubernetes.default.svc

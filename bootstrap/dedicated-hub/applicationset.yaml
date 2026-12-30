@@ -20,7 +20,7 @@ spec:
     # ACM and argo-registration must start before a cluster Secret exists.
     - git:
         repoURL: https://github.com/RHEcosystemAppEng/osac-ai-grid-cluster-gitops.git
-        revision: main
+        revision: deploy/ai-dev07
         files:
           - path: apps/acm/application.yaml
           - path: apps/acm-models/application.yaml
@@ -60,10 +60,10 @@ spec:
               project: default
               sources:
                 - repoURL: https://github.com/RHEcosystemAppEng/osac-ai-grid-cluster-gitops.git
-                  targetRevision: main
+                  targetRevision: deploy/ai-dev07
                   ref: values
                 - repoURL: https://github.com/RHEcosystemAppEng/osac-ai-grid-cluster-gitops.git
-                  targetRevision: main
+                  targetRevision: deploy/ai-dev07
                   path: charts/ai-grid-o11y
                   helm:
                     valueFiles:
@@ -92,7 +92,7 @@ spec:
         generators:
           - git:
               repoURL: https://github.com/RHEcosystemAppEng/osac-ai-grid-cluster-gitops.git
-              revision: main
+              revision: deploy/ai-dev07
               files:
                 - path: apps/odf/application.yaml
           - clusters:

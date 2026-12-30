@@ -32,6 +32,14 @@ git commit -am "Configure fork sources and hub administrators" && git push
 
 Use your actual fork URL and replace `main` with your deployment branch.
 
+By default `set-tenant-repo.sh` doesn't change the catalog. A fork's hub still deploys models and subscriptions from [ai-grid-cloud/ai-grid-shared-catalog](https://github.com/ai-grid-cloud/ai-grid-shared-catalog), and its provider console commits there. To use your own catalog repository, retarget the second anchor the same way before you push, and create the console's catalog token for that repository:
+
+```bash
+scripts/set-tenant-repo.sh catalog https://github.com/<you>/ai-grid-shared-catalog.git main
+```
+
+`--check` verifies both anchors: every source naming either repository points at the fork's URL, carries a revision, and no source names another copy (`ai-grid-cloud`, another fork, or the old `ai-grid-tenant` name).
+
 Then, as cluster-admin on the hub:
 
 ```bash
@@ -47,15 +55,19 @@ oc create namespace redhat-ai-grid
 oc create namespace redhat-ods-operator
 ```
 
-For all installations, set the pull secrets and run bootstrap:
+For all installations, set the pull secrets and bootstrap a [dedicated hub](#dedicated-hub), the only supported hub:
 
 ```bash
 export RHOAI_QUAY_PULL_SECRET=<base64 of user:password for quay.io/rhoai>
 export RHOAI_STAGE_PULL_SECRET=<base64 of user:password for registry.stage.redhat.io>   # needed for model images pulled through the rhaii mirrors
-./bootstrap.sh
+BOOTSTRAP_PROFILE=dedicated-hub ./bootstrap.sh
 ```
 
-bootstrap.sh installs the openshift-gitops-operator Subscription, waits for the Argo CRDs, sets the Argo CD application controller's resources from apps/gitops-config/manifests/argocd.yaml, and then applies a root ApplicationSet over apps/*/application.yaml. Argo then syncs every app from the fork.
+Without `BOOTSTRAP_PROFILE`, bootstrap.sh installs a hub that is also a site, for development and test only.
+
+The dedicated hub installs its own cert-manager Operator, which can't run beside another one: OLM fails both. If the hub already runs one, bootstrap.sh stops before making any change. To keep the hub's cert-manager, for example the platform's when it also issues the cluster's ingress and API certificates, delete the `- path: apps/cert-manager/application.yaml` line from [bootstrap/dedicated-hub/applicationset.yaml](../../../bootstrap/dedicated-hub/applicationset.yaml) in your fork, commit, push it to the branch the hub tracks and run bootstrap.sh again. It then checks that the hub has a running cert-manager, that `cert-manager-operator` has at most one OperatorGroup and, on a hub where this repository installed cert-manager before, that Argo CD has removed its cert-manager Application.
+
+bootstrap.sh installs the openshift-gitops-operator Subscription, waits for the Argo CRDs, sets the Argo CD application controller's resources from apps/gitops-config/manifests/argocd.yaml, applies the root ApplicationSet, bootstrap/dedicated-hub/applicationset.yaml for the dedicated hub (bootstrap/applicationset.yaml over apps/*/application.yaml without a profile), and adds the GitOps plugin to the OpenShift console's enabled plugins. Argo then syncs every app from the fork.
 
 After `bootstrap.sh` completes, run this manual check. `READY` confirms registration
 prerequisites only; it does not check MultiClusterHub completion or Argo cluster
@@ -85,6 +97,8 @@ Every Application it generates syncs from Git on its own.
 
 Both roots set `preserveResourcesOnDeletion: true`: deleting a root, or removing an app from its generator, removes the Application but leaves its deployed resources running, so clean those up separately. An explicit cascading delete from the Argo UI or API can still delete an Application's unprotected resources.
 
+Next, create the provider console's Secrets and OAuthClient ([Provider console](#provider-console)). Until they exist, the console Application isn't Healthy.
+
 ## Installing ACM
 
 Delivered by the acm Argo app ([apps/acm/manifests](../../../apps/acm/manifests), ACM 2.17.3), in namespace open-cluster-management:
@@ -94,7 +108,8 @@ Delivered by the acm Argo app ([apps/acm/manifests](../../../apps/acm/manifests)
 3. MultiClusterHub with an empty spec. The hub registers itself as local-cluster.
 4. A ManagedClusterSetBinding for global, a Placement over global, and ClusterManagementAddOns governance-policy-framework, config-policy-controller, and governance-standalone-hub-templating installed through that Placement. Every cluster then runs policies and can resolve hub templates, the hub included.
 5. The search-collector Policy ([apps/acm/manifests/search](../../../apps/acm/manifests/search)), placed on the hub only. It creates ACM Search's `search-collector` ManagedClusterAddOn in the namespace of every managed cluster but the hub, so Search indexes the spokes; the provider console reads their GPUs and MaaSSubscriptions through it. The hub runs its own collector. ACM's own ClusterManagementAddOn stays as the MultiClusterHub operator applies it (installStrategy Manual, which that operator restores on every reconcile), and a cluster with a KlusterletAddonConfig is left to it. Deleting the Policy removes the add-ons it created.
-6. Import each spoke. It joins the global set. See [cluster onboarding](../cluster-onboarding/README.md):
+6. The `search-search-api` Route ([apps/acm/manifests/search](../../../apps/acm/manifests/search)) exposes the ACM Search API service on port 4010 with reencrypt TLS and redirects insecure HTTP to HTTPS. The OpenShift router assigns its host.
+7. Import each spoke. It joins the global set. See [cluster onboarding](../cluster-onboarding/README.md):
 
 ```bash
 docs/acm/cluster-onboarding/import-managed-cluster.sh --spoke-context <spoke> --cluster-name <name>
@@ -164,7 +179,7 @@ Its root ApplicationSet, [bootstrap/dedicated-hub/applicationset.yaml](../../../
 
 The root generates all Applications except ODF directly from Git, so ACM and argo-registration can start on a fresh hub without an existing Argo cluster registration. ODF is generated separately once the local-cluster registration carries the openshiftVersion-major-minor label; its operator channel then matches that version. Until registration and the version label are available, ODF is absent and ACM observability may wait for its object storage. Verify that acm and argo-registration exist immediately, then check registration and the version label if odf does not appear. An ApplicationSet success condition alone does not confirm that the expected Applications were generated.
 
-ODF installs into openshift-storage, which OLM allows only one OperatorGroup. The ODF app creates that group and never prunes it. On a hub that already has one there, for example from an LVMS install, label the local-cluster ManagedCluster ai-grid/odf-operatorgroup=existing so ODF uses it instead.
+ODF installs into openshift-storage, which OLM allows only one OperatorGroup. The ODF app creates that group and never prunes it. On a hub that already has one there, for example from an LVMS install, label the local-cluster ManagedCluster ai-grid/odf-operatorgroup=existing so ODF uses it instead. Label it as soon as `local-cluster` registers, before the odf Application is generated: once ODF creates its own group, openshift-storage holds two, and OLM stops installing and upgrading every operator there, LVMS included. Check with `oc -n openshift-storage get operatorgroup`: one group.
 
 [apps/argo-registration](../../../apps/argo-registration) registers every cluster in global with Argo CD, which on a combined hub acm-models does, so the default ApplicationSet skips it. The rhoai app installs RHOAI and the role's Grid gateways on each AI Grid site, as [apps/ai-grid-spokes](../../../apps/ai-grid-spokes) selects them by label and role.
 

@@ -26,10 +26,10 @@ spec:
       project: default
       sources:
         - repoURL: https://github.com/RHEcosystemAppEng/osac-ai-grid-cluster-gitops.git
-          targetRevision: main
+          targetRevision: deploy/ai-dev07
           ref: values
         - repoURL: https://github.com/RHEcosystemAppEng/osac-ai-grid-cluster-gitops.git
-          targetRevision: main
+          targetRevision: deploy/ai-dev07
           path: apps/metallb/chart
           helm:
             releaseName: metallb

@@ -15,7 +15,7 @@ spec:
   generators:
     - git:
         repoURL: https://github.com/RHEcosystemAppEng/osac-ai-grid-cluster-gitops.git
-        revision: main
+        revision: deploy/ai-dev07
         files:
           - path: apps/*/application.yaml
           # The usage-log store belongs to the dedicated-hub profile. A standard hub
@@ -41,7 +41,7 @@ spec:
         generators:
           - git:
               repoURL: https://github.com/RHEcosystemAppEng/osac-ai-grid-cluster-gitops.git
-              revision: main
+              revision: deploy/ai-dev07
               files:
                 - path: apps/odf/application.yaml
           - clusters:
@@ -64,10 +64,10 @@ spec:
               project: default
               sources:
                 - repoURL: https://github.com/RHEcosystemAppEng/osac-ai-grid-cluster-gitops.git
-                  targetRevision: main
+                  targetRevision: deploy/ai-dev07
                   ref: values
                 - repoURL: https://github.com/RHEcosystemAppEng/osac-ai-grid-cluster-gitops.git
-                  targetRevision: main
+                  targetRevision: deploy/ai-dev07
                   path: charts/ai-grid-o11y
                   helm:
                     valueFiles:

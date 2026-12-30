@@ -5,8 +5,14 @@ metadata:
   namespace: limitador-redis
   annotations:
     argocd.argoproj.io/sync-wave: "3"
+    ai-grid.lab/purpose: lab-sno-cpu-capacity
 spec:
-  clusterSize: 3
+  # Lab: 2, not 3. The hub SNO runs at ~99% cpu requests; with 3 the
+  # never-scheduled third pod blocked the statefulset's rolling update, so
+  # the 1000m-requested replicas never rolled down to the 250m below —
+  # freezing ~1500m of requests and starving every other pending pod
+  # (rhods-operator's webhook outage included).
+  clusterSize: 2
   livenessProbe:
     exec:
       command:

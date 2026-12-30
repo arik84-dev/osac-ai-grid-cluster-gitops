@@ -45,5 +45,5 @@ spec:
       clientID: openshift-oauth-osac
       clientSecret:
         name: osac-federation
-      issuer: https://keycloak-keycloak.apps.ai-dev05.kni.syseng.devcluster.openshift.com/realms/osac
+      issuer: https://keycloak-keycloak.apps.sno-01.maas-lab.example.com/realms/osac
     type: OpenID

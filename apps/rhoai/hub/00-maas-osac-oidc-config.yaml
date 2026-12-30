@@ -11,4 +11,4 @@ data:
   # realm's TLS CA are runtime credentials minted live by the federation
   # runbook (maas-db/maas-osac-client-secret,
   # openshift-config/osac-federation-ca).
-  issuerUrl: https://keycloak-keycloak.apps.ai-dev05.kni.syseng.devcluster.openshift.com/realms/osac
+  issuerUrl: https://keycloak-keycloak.apps.sno-01.maas-lab.example.com/realms/osac

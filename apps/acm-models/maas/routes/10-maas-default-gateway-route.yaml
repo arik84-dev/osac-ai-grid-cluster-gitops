@@ -1,5 +1,5 @@
 # Exposes the MaaS model gateway (maas-default-gateway-maas-gateway-class) on the
-# ai-dev07 router at maas.apps.ai-dev07.kni.syseng.devcluster.openshift.com, which
+# sno-02 router at maas.apps.sno-02.workerbm1.example.com, which
 # the *.apps wildcard DNS resolves to the default OpenShift router. Without this
 # Route every request 503s: the maas-api live probe drops models and /v1/models
 # returns an empty list. Passthrough preserves the gateway's own TLS.
@@ -11,7 +11,7 @@ metadata:
   annotations:
     ai-grid.lab/purpose: maas-external-model-endpoint
 spec:
-  host: maas.apps.ai-dev07.kni.syseng.devcluster.openshift.com
+  host: maas.apps.sno-02.workerbm1.example.com
   to:
     kind: Service
     name: maas-default-gateway-maas-gateway-class

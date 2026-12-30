@@ -21,4 +21,4 @@ metadata:
     ai-grid.lab/purpose: osac-hub-federation
 grantMethod: auto
 redirectURIs:
-- https://ai-grid-provider-console-ai-grid-provider-console.apps.ai-dev07.kni.syseng.devcluster.openshift.com/oauth/callback
+- https://ai-grid-provider-console-ai-grid-provider-console.apps.sno-01.workerbm1.example.com/oauth/callback

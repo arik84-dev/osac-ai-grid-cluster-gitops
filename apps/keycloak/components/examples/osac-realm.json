@@ -57,10 +57,10 @@
       "bearerOnly": false,
       "redirectUris": [
         "http://127.0.0.1:9876/callback",
-        "https://maas.apps.sno-02.maas-lab.example.com/oauth2/callback"
+        "https://maas.apps.sno-02.workerbm1.example.com/oauth2/callback"
       ],
       "webOrigins": [
-        "https://maas.apps.sno-02.maas-lab.example.com"
+        "https://maas.apps.sno-02.workerbm1.example.com"
       ],
       "defaultClientScopes": [
         "web-origins",

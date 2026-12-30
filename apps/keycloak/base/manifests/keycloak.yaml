@@ -5,6 +5,7 @@ metadata:
   namespace: maas-db
   annotations:
     argocd.argoproj.io/sync-wave: "5"
+    ai-grid.lab/purpose: lab-sno-cpu-request-trim
   labels:
     app.kubernetes.io/name: keycloak
 spec:
@@ -143,9 +144,11 @@ spec:
           # Unbounded before: the dev07 hub's keycloak settles near 900Mi with
           # the saas and tenant realms loaded. The request matches that steady
           # state; the limit leaves JVM heap and realm-import headroom.
+          # Lab SNO: cpu trimmed to 10m — the hub runs at 99% cpu requests,
+          # and 100m left the rollout Pending while the old pod kept serving.
           resources:
             requests:
-              cpu: 100m
+              cpu: 10m
               memory: 1Gi
             limits:
               memory: 2Gi

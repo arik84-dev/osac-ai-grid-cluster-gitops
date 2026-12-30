@@ -152,11 +152,17 @@ metadata:
   namespace: maas-db
   annotations:
     argocd.argoproj.io/sync-wave: "3"
-    ai-grid.lab/purpose: sno-02-standalone-hub-oidc-template-read
+    ai-grid.lab/purpose: per-cluster-templating-agent-oidc-template-read
 subjects:
+  # One agent identity per managed cluster the templating addon runs on:
+  # sno-02 and the hub itself (local-cluster), whose AITenant/oidc-client-secret
+  # templates read the same maas-db ConfigMap and Secret.
   - kind: User
     apiGroup: rbac.authorization.k8s.io
     name: system:open-cluster-management:cluster:sno-02:addon:governance-standalone-hub-templating:agent:governance-standalone-hub-templating
+  - kind: User
+    apiGroup: rbac.authorization.k8s.io
+    name: system:open-cluster-management:cluster:local-cluster:addon:governance-standalone-hub-templating:agent:governance-standalone-hub-templating
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role

@@ -1,0 +1,35 @@
+# The primary database's service on read sites. The clusterset name the
+# replica and maas-api would use needs the hub's submariner, which is torn
+# down; this selector-less service points at the hub's NodePort instead and
+# keeps the maas-db-rw.maas-db.svc.cluster.local name that the primary's
+# server certificate already carries as a SAN, so sslmode=verify-full holds.
+# Endpoints target the hub node running the primary's NodePort service
+# (primary/40-rw-nodeport.yaml).
+apiVersion: v1
+kind: Service
+metadata:
+  name: maas-db-rw
+  namespace: maas-db
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+    ai-grid.lab/purpose: primary-db-via-hub-nodeport-while-submariner-down
+spec:
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 30432
+---
+apiVersion: v1
+kind: Endpoints
+metadata:
+  name: maas-db-rw
+  namespace: maas-db
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+    ai-grid.lab/purpose: primary-db-via-hub-nodeport-while-submariner-down
+subsets:
+  - addresses:
+      - ip: 192.168.122.101
+    ports:
+      - name: postgres
+        port: 30432

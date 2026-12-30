@@ -56,11 +56,11 @@ spec:
                 data:
                   username: '{{hub fromSecret "maas-db" "maas-db-app" "username" hub}}'
                   password: '{{hub fromSecret "maas-db" "maas-db-app" "password" hub}}'
-# maas-db-api-credentials: the writable-primary URL for sites that reach the
-# primary through the submariner clusterset (every site except the one that
-# hosts the primary). The local-cluster variant below writes to the local
-# service: the hub's submariner DNS is unreliable there, and reaching a
-# same-cluster primary through the clusterset is a detour even when it works.
+# maas-db-api-credentials: the writable-primary URL for read sites. Each read
+# site gets a maas-db-rw service (read-clusters/11-primary-endpoint.yaml)
+# pointing at the hub's NodePort, since the submariner clusterset name does
+# not resolve while the hub's submariner is torn down. The local-cluster
+# variant below writes to the local service: the hub hosts the primary.
 ---
 apiVersion: policy.open-cluster-management.io/v1
 kind: Policy
@@ -97,7 +97,7 @@ spec:
                   namespace: redhat-ai-gateway-infra
                 type: Opaque
                 stringData:
-                  DB_CONNECTION_URL: '{{hub printf "postgresql://%s:%s@maas-db-rw.maas-db.svc.clusterset.local:5432/%s?sslmode=require" (fromSecret "maas-db" "maas-db-app" "username" | base64dec | urlquery) (fromSecret "maas-db" "maas-db-app" "password" | base64dec | urlquery) (fromSecret "maas-db" "maas-db-app" "dbname" | base64dec) hub}}'
+                  DB_CONNECTION_URL: '{{hub printf "postgresql://%s:%s@maas-db-rw.maas-db.svc.cluster.local:5432/%s?sslmode=require" (fromSecret "maas-db" "maas-db-app" "username" | base64dec | urlquery) (fromSecret "maas-db" "maas-db-app" "password" | base64dec | urlquery) (fromSecret "maas-db" "maas-db-app" "dbname" | base64dec) hub}}'
                   DB_READ_CONNECTION_URL: '{{hub printf "postgresql://%s:%s@maas-read-r.maas-db.svc.cluster.local:5432/%s?sslmode=require" (fromSecret "maas-db" "maas-db-app" "username" | base64dec | urlquery) (fromSecret "maas-db" "maas-db-app" "password" | base64dec | urlquery) (fromSecret "maas-db" "maas-db-app" "dbname" | base64dec) hub}}'
 ---
 # The primary site's own maas-api: the primary database is local, so the

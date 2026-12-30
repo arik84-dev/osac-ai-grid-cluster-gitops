@@ -20,7 +20,10 @@ spec:
   externalClusters:
     - name: maas-db
       connectionParameters:
-        host: maas-db-rw.maas-db.svc.clusterset.local
+        # The site-local primary service (11-primary-endpoint.yaml): the
+        # clusterset name needs the hub's submariner, which is torn down.
+        # This name is also in the primary server certificate's SANs.
+        host: maas-db-rw.maas-db.svc.cluster.local
         user: streaming_replica
         sslmode: verify-full
         dbname: postgres

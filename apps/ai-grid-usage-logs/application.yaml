@@ -64,3 +64,7 @@ spec:
       # spokePolicy.createNamespace=false in values.yaml.
       - CreateNamespace=false
       - SkipDryRunOnMissingResource=true
+      # The spoke Policies were first applied by the chart's server-side apply;
+      # client-side patching them fails with "resourceVersion: Invalid value: 0"
+      # (the same failure the keycloak and maas-db apps solve this way).
+      - ServerSideApply=true

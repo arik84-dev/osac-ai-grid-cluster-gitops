@@ -54,6 +54,12 @@ spec:
         repoURL: https://github.com/arik84-dev/osac-ai-grid-cluster-gitops.git
         targetRevision: dev
         path: '{{ if eq (index .metadata.labels "local-cluster") "true" }}apps/maas-db/primary{{ else }}apps/maas-db/read-clusters{{ end }}'
+        # Lab: the hub's submariner CRDs are missing (torn down Dec 2026, addon
+        # crashlooping), so the primary's ServiceExport cannot apply and fails
+        # the whole maas-db-local-cluster sync. Drop it until submariner is
+        # reinstalled; Delete=false on the live object keeps it safe either way.
+        directory:
+          exclude: '{{ if eq (index .metadata.labels "local-cluster") "true" }}20-service-export.yaml{{ else }}zz-nothing{{ end }}'
       destination:
         server: '{{ if eq (index .metadata.labels "local-cluster") "true" }}https://kubernetes.default.svc{{ else }}{{ .server }}{{ end }}'
         namespace: maas-db

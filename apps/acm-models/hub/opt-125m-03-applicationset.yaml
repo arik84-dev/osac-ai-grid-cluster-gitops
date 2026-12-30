@@ -44,8 +44,8 @@ spec:
     spec:
       project: default
       source:
-        repoURL: https://github.com/ori346/osac-ai-grid-cluster-gitops.git
-        targetRevision: main
+        repoURL: https://github.com/arik84-dev/osac-ai-grid-cluster-gitops.git
+        targetRevision: dev
         path: apps/acm-models/opt-125m
       destination:
         server: '{{ if eq (index .metadata.labels "local-cluster") "true" }}https://kubernetes.default.svc{{ else }}{{ .server }}{{ end }}'

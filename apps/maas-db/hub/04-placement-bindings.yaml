@@ -24,11 +24,29 @@ metadata:
   namespace: maas-db
   annotations:
     argocd.argoproj.io/sync-wave: "3"
+# Remote sites only: the clusterset URL they reach the hub's primary through.
+# The hub gets maas-db-api-credentials-local instead.
 placementRef:
   apiGroup: cluster.open-cluster-management.io
   kind: Placement
-  name: maas-db-clusters
+  name: maas-db-remote-clusters
 subjects:
   - apiGroup: policy.open-cluster-management.io
     kind: Policy
     name: maas-db-api-credentials
+---
+apiVersion: policy.open-cluster-management.io/v1
+kind: PlacementBinding
+metadata:
+  name: maas-db-api-credentials-local
+  namespace: maas-db
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+placementRef:
+  apiGroup: cluster.open-cluster-management.io
+  kind: Placement
+  name: maas-db-local-cluster
+subjects:
+  - apiGroup: policy.open-cluster-management.io
+    kind: Policy
+    name: maas-db-api-credentials-local

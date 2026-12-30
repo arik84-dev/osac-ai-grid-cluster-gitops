@@ -56,6 +56,11 @@ spec:
                 data:
                   username: '{{hub fromSecret "maas-db" "maas-db-app" "username" hub}}'
                   password: '{{hub fromSecret "maas-db" "maas-db-app" "password" hub}}'
+# maas-db-api-credentials: the writable-primary URL for sites that reach the
+# primary through the submariner clusterset (every site except the one that
+# hosts the primary). The local-cluster variant below writes to the local
+# service: the hub's submariner DNS is unreliable there, and reaching a
+# same-cluster primary through the clusterset is a detour even when it works.
 ---
 apiVersion: policy.open-cluster-management.io/v1
 kind: Policy
@@ -93,4 +98,46 @@ spec:
                 type: Opaque
                 stringData:
                   DB_CONNECTION_URL: '{{hub printf "postgresql://%s:%s@maas-db-rw.maas-db.svc.clusterset.local:5432/%s?sslmode=require" (fromSecret "maas-db" "maas-db-app" "username" | base64dec | urlquery) (fromSecret "maas-db" "maas-db-app" "password" | base64dec | urlquery) (fromSecret "maas-db" "maas-db-app" "dbname" | base64dec) hub}}'
+                  DB_READ_CONNECTION_URL: '{{hub printf "postgresql://%s:%s@maas-read-r.maas-db.svc.cluster.local:5432/%s?sslmode=require" (fromSecret "maas-db" "maas-db-app" "username" | base64dec | urlquery) (fromSecret "maas-db" "maas-db-app" "password" | base64dec | urlquery) (fromSecret "maas-db" "maas-db-app" "dbname" | base64dec) hub}}'
+---
+# The primary site's own maas-api: the primary database is local, so the
+# writable URL targets the local service instead of the submariner clusterset
+# name (unresolvable on the hub while its submariner is torn down, and a
+# detour when it isn't). Bound to maas-db-local-cluster only.
+apiVersion: policy.open-cluster-management.io/v1
+kind: Policy
+metadata:
+  name: maas-db-api-credentials-local
+  namespace: maas-db
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    policy.open-cluster-management.io/standards: NIST-CSF
+    policy.open-cluster-management.io/categories: PR.DS
+    policy.open-cluster-management.io/controls: PR.DS-1
+spec:
+  remediationAction: enforce
+  disabled: false
+  policy-templates:
+    - objectDefinition:
+        apiVersion: policy.open-cluster-management.io/v1
+        kind: ConfigurationPolicy
+        metadata:
+          name: maas-db-api-connection-local
+        spec:
+          remediationAction: enforce
+          severity: high
+          namespaceSelector:
+            include:
+              - redhat-ai-gateway-infra
+          object-templates:
+            - complianceType: musthave
+              objectDefinition:
+                apiVersion: v1
+                kind: Secret
+                metadata:
+                  name: maas-db-config
+                  namespace: redhat-ai-gateway-infra
+                type: Opaque
+                stringData:
+                  DB_CONNECTION_URL: '{{hub printf "postgresql://%s:%s@maas-db-rw.maas-db.svc.cluster.local:5432/%s?sslmode=require" (fromSecret "maas-db" "maas-db-app" "username" | base64dec | urlquery) (fromSecret "maas-db" "maas-db-app" "password" | base64dec | urlquery) (fromSecret "maas-db" "maas-db-app" "dbname" | base64dec) hub}}'
                   DB_READ_CONNECTION_URL: '{{hub printf "postgresql://%s:%s@maas-read-r.maas-db.svc.cluster.local:5432/%s?sslmode=require" (fromSecret "maas-db" "maas-db-app" "username" | base64dec | urlquery) (fromSecret "maas-db" "maas-db-app" "password" | base64dec | urlquery) (fromSecret "maas-db" "maas-db-app" "dbname" | base64dec) hub}}'

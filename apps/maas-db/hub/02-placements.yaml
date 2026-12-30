@@ -43,3 +43,26 @@ spec:
               operator: NotIn
               values:
                 - "true"
+---
+apiVersion: cluster.open-cluster-management.io/v1beta1
+kind: Placement
+metadata:
+  # The hub alone: its maas-api writes to the primary it hosts through the
+  # local service (see maas-db-api-credentials-local), not the clusterset.
+  name: maas-db-local-cluster
+  namespace: maas-db
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  clusterSets:
+    - global
+  predicates:
+    - requiredClusterSelector:
+        labelSelector:
+          matchLabels:
+            ai-grid/enabled: "true"
+            local-cluster: "true"
+        matchExpressions:
+          - key: ai-grid/role
+            operator: In
+            values: [ingress, combined]

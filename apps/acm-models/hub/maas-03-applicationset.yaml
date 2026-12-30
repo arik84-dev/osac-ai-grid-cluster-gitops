@@ -40,6 +40,11 @@ spec:
         path: apps/acm-models/maas
         directory:
           recurse: true
+          # Lab: the gateway Route carries sno-02's host. On local-cluster the
+          # hand-maintained ai-grid-lab-access route already owns that host, so
+          # the router rejects the policy's copy and the app sync never
+          # completes. The hub is not the model gateway's endpoint.
+          exclude: '{{ if eq (index .metadata.labels "local-cluster") "true" }}routes/10-maas-default-gateway-route.yaml{{ else }}zz-nothing{{ end }}'
       destination:
         server: '{{ if eq (index .metadata.labels "local-cluster") "true" }}https://kubernetes.default.svc{{ else }}{{ .server }}{{ end }}'
         namespace: models-as-a-service

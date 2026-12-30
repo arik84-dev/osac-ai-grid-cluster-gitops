@@ -138,7 +138,11 @@ spec:
     {{- $_ := set $spec.source "directory" (dict "include" "{facebook-opt-125m-03-applicationset.yaml,maas-03-applicationset.yaml,catalog-03-appprojects.yaml,catalog-04-applicationsets.yaml}") }}
     {{- end }}
     {{- if eq .metadata.name "limitador-redis" }}
-    {{- $_ := set $spec.source "directory" (dict "exclude" "{04-limitador-redis-secret.yaml,20-limitador-storage.yaml}") }}
+    {{- /* 06-service-export: the hub's submariner CRDs are missing (torn down
+         Dec 2026, addon crashlooping), so the ServiceExport cannot apply and
+         fails the whole app sync — freezing the redis roll that must free
+         ~1500m of cpu requests. Drop it until submariner is reinstalled. */}}
+    {{- $_ := set $spec.source "directory" (dict "exclude" "{04-limitador-redis-secret.yaml,06-service-export.yaml,20-limitador-storage.yaml}") }}
     {{- end }}
     {{- if eq .metadata.name "rhoai" }}
     {{- $_ := set $spec.source "directory" (dict "exclude" "00-managed-cluster-set-binding-grid.yaml") }}

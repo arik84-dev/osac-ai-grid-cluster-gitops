@@ -41,7 +41,7 @@ spec:
       project: default
       source:
         repoURL: https://github.com/ori346/osac-ai-grid-cluster-gitops.git
-        targetRevision: deploy/ai-dev07-test
+        targetRevision: main
         path: apps/acm-models/dec
       destination:
         server: '{{ if eq (index .metadata.labels "local-cluster") "true" }}https://kubernetes.default.svc{{ else }}{{ .server }}{{ end }}'

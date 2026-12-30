@@ -62,7 +62,7 @@ spec:
           matchLabels:
             ai-grid/enabled: "true"
             local-cluster: "true"
-        matchExpressions:
-          - key: ai-grid/role
-            operator: In
-            values: [ingress, combined]
+          matchExpressions:
+            - key: ai-grid/role
+              operator: In
+              values: [ingress, combined]

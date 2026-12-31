@@ -54,7 +54,7 @@ spec:
       path: /v1/chat/completions
       ref:
         name: bughunt-provider
-      targetModel: dec
+      targetModel: smollm2-135m-instruct
       weight: 70
 ---
 apiVersion: maas.opendatahub.io/v1alpha1

@@ -101,3 +101,16 @@ spec:
   subjects:
     groups:
       - name: 6d35fb60-1257-4149-b61f-1852a2f7e9ba/ai-grid-users
+---
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSModelRef
+metadata:
+  name: bughunt-weighted
+  namespace: models-as-a-service
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    ai-grid.lab/purpose: qe-scenario-weighted-routing
+spec:
+  modelRef:
+    kind: ExternalModel
+    name: bughunt-weighted

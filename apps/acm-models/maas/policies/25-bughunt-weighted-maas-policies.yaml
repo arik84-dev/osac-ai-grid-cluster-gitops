@@ -49,10 +49,55 @@ spec:
       ref:
         name: grid-provider
       targetModel: facebook-opt-125m
-      weight: 50
+      weight: 30
     - apiFormat: openai-chat
       path: /v1/chat/completions
       ref:
         name: bughunt-provider
       targetModel: dec
-      weight: 50
+      weight: 70
+---
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSSubscription
+metadata:
+  name: bughunt-weighted-sub
+  namespace: models-as-a-service
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+    ai-grid.lab/org-retarget: osac-grid-tenant-1
+    ai-grid.lab/purpose: qe-scenario-weighted-routing
+    maas.opendatahub.io/retain-api-keys-on-delete: "true"
+    openshift.io/display-name: bughunt-weighted-sub
+spec:
+  modelRefs:
+    - name: bughunt-weighted
+      namespace: models-as-a-service
+      tokenRateLimits:
+        - limit: 1000
+          window: 1m
+  organization:
+    id: 6d35fb60-1257-4149-b61f-1852a2f7e9ba
+  owner:
+    groups:
+      - name: 6d35fb60-1257-4149-b61f-1852a2f7e9ba/ai-grid-users
+  priority: 0
+---
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSAuthPolicy
+metadata:
+  name: bughunt-weighted-sub
+  namespace: models-as-a-service
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+    ai-grid.lab/org-retarget: osac-grid-tenant-1
+    ai-grid.lab/purpose: qe-scenario-weighted-routing
+    openshift.io/display-name: bughunt-weighted-sub
+  labels:
+    ai-grid/subscription: bughunt-weighted-sub
+spec:
+  modelRefs:
+    - name: bughunt-weighted
+      namespace: models-as-a-service
+  subjects:
+    groups:
+      - name: 6d35fb60-1257-4149-b61f-1852a2f7e9ba/ai-grid-users
